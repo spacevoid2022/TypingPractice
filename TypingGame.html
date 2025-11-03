@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Typing Practice Game</title>
+<style>
+  body {
+    margin: 0;
+    font-family: Arial, sans-serif;
+    background-color: #cde8ff;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+  }
+  h1 {
+    color: #003d66;
+  }
+  canvas {
+    border: 2px solid #003d66;
+    border-radius: 10px;
+    background: #ffffffcc;
+  }
+  #typing {
+    margin-top: 10px;
+    padding: 10px;
+    font-size: 16px;
+    border: 2px solid #003d66;
+    border-radius: 8px;
+    outline: none;
+  }
+  #controls {
+    margin-bottom: 15px;
+  }
+  #stats {
+    margin-top: 10px;
+    color: #003d66;
+    font-weight: bold;
+  }
+</style>
+</head>
+<body>
+
+  <h1>Falling Words Typing Game</h1>
+  <div id="controls">
+    <label for="stage">Select Difficulty: </label>
+    <select id="stage">
+      <option value="1">Easy</option>
+      <option value="2">Medium</option>
+      <option value="3">Hard</option>
+    </select>
+    <button id="startBtn">Start</button>
+  </div>
+
+  <canvas id="game" width="600" height="400"></canvas>
+  <input id="typing" placeholder="Type here..." disabled>
+  <div id="stats">Score: 0</div>
+
+  <script>
+    const canvas = document.getElementById("game");
+    const ctx = canvas.getContext("2d");
+    const typing = document.getElementById("typing");
+    const startBtn = document.getElementById("startBtn");
+    const stageSelect = document.getElementById("stage");
+    const stats = document.getElementById("stats");
+
+    let words = [];
+    let score = 0;
+    let gameRunning = false;
+    let fallSpeed = 1.0;
+    let wordList = [];
+
+    const wordSets = {
+      1: ["cat", "dog", "sun", "cup", "box", "red", "hat", "fish", "book", "milk"],
+      2: ["green", "apple", "music", "train", "water", "smile", "plant", "table", "chair", "tiger"],
+      3: ["elephant", "computer", "building", "mountain", "airplane", "language", "holiday", "diamond", "adventure", "triangle"]
+    };
+
+    function randomWord(stage) {
+      const list = wordSets[stage];
+      return list[Math.floor(Math.random() * list.length)];
+    }
+
+    function resetGame(stage) {
+      words = [];
+      score = 0;
+      stats.textContent = "Score: 0";
+      typing.value = "";
+      typing.disabled = false;
+      typing.focus();
+
+      // Slower for lower stages, faster for higher
+      if (stage === 1) fallSpeed = 0.6;
+      else if (stage === 2) fallSpeed = 1.2;
+      else fallSpeed = 2.0;
+
+      addWord(stage);
+    }
+
+    function addWord(stage) {
+      const text = randomWord(stage);
+      const x = Math.random() * (canvas.width - 100);
+      words.push({ text, x, y: 0 });
+    }
+
+    function drawWords() {
+      ctx.clearRect(0, 0, canvas.width, canvas.height);
+      ctx.fillStyle = "#003d66";
+      ctx.font = "20px Arial";
+      for (const word of words) {
+        ctx.fillText(word.text, word.x, word.y);
+      }
+    }
+
+    function updateWords(stage) {
+      for (const word of words) {
+        word.y += fallSpeed;
+        if (word.y > canvas.height) {
+          gameOver();
+        }
+      }
+      drawWords();
+    }
+
+    function gameOver() {
+      gameRunning = false;
+      typing.disabled = true;
+      ctx.fillStyle = "red";
+      ctx.font = "30px Arial";
+      ctx.fillText("Game Over!", canvas.width / 2 - 80, canvas.height / 2);
+    }
+
+    typing.addEventListener("input", () => {
+      const input = typing.value.trim();
+      for (let i = 0; i < words.length; i++) {
+        if (input === words[i].text) {
+          score++;
+          stats.textContent = "Score: " + score;
+          words.splice(i, 1);
+          typing.value = "";
+          addWord(parseInt(stageSelect.value));
+          break;
+        }
+      }
+    });
+
+    startBtn.addEventListener("click", () => {
+      const stage = parseInt(stageSelect.value);
+      resetGame(stage);
+      if (!gameRunning) {
+        gameRunning = true;
+        gameLoop(stage);
+      }
+    });
+
+    function gameLoop(stage) {
+      if (!gameRunning) return;
+      updateWords(stage);
+      requestAnimationFrame(() => gameLoop(stage));
+    }
+  </script>
+</body>
+</html>
